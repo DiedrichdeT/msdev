@@ -1,0 +1,42 @@
+name: ai-trading-adviseur
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      # Alleen lokale dev-credentials; productie draait op Azure PostgreSQL
+      # Flexible Server met secrets uit Key Vault (zie infra/azure/).
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: trader
+      POSTGRES_DB: trading
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trader -d trading"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      # Overschrijft de waarde uit .env: binnen het compose-netwerk heet
+      # de database-host "db", niet "localhost".
+      DATABASE_URL: postgresql+psycopg://trader:trader@db:5432/trading
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
