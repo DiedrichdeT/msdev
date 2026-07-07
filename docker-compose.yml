@@ -25,6 +25,10 @@ services:
       # Overschrijft de waarde uit .env: binnen het compose-netwerk heet
       # de database-host "db", niet "localhost".
       DATABASE_URL: postgresql+psycopg://trader:trader@db:5432/trading
+      # Extra slot bovenop de default: lokaal via compose altijd paper.
+      # Live vereist een bewuste wijziging hier én alle sloten in
+      # backend/app/broker/safety.py (zie ADR-004).
+      TRADING_MODE: paper
     ports:
       - "8000:8000"
     depends_on:

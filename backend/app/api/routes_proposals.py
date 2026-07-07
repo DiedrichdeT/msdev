@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.audit.log import record
@@ -34,7 +34,10 @@ def _serialize(p: Proposal) -> dict:
 def list_proposals(status: str | None = None, limit: int = 100, db: Session = Depends(get_db)):
     query = select(Proposal).order_by(Proposal.created_at.desc()).limit(min(limit, 500))
     if status:
-        query = query.where(Proposal.status == ProposalStatus(status))
+        try:
+            query = query.where(Proposal.status == ProposalStatus(status))
+        except ValueError:
+            raise HTTPException(400, f"onbekende status '{status}'")
     return [_serialize(p) for p in db.execute(query).scalars().all()]
 
 
@@ -59,23 +62,36 @@ def get_proposal(proposal_id: int, db: Session = Depends(get_db)):
 
 @router.post("/{proposal_id}/approve")
 def approve_proposal(proposal_id: int, db: Session = Depends(get_db)):
-    """Menselijke goedkeuring: markeer approved en voer direct uit via de broker."""
+    """Menselijke goedkeuring: claim atomair, markeer approved en voer uit via de broker."""
     proposal = db.get(Proposal, proposal_id)
     if proposal is None:
         raise HTTPException(404, "voorstel niet gevonden")
-    if proposal.status != ProposalStatus.pending_approval:
+
+    # Atomaire claim: alleen de eerste van gelijktijdige approve-requests wint.
+    claimed = db.execute(
+        update(Proposal)
+        .where(Proposal.id == proposal_id, Proposal.status == ProposalStatus.pending_approval)
+        .values(status=ProposalStatus.approved, decided_at=utcnow())
+    ).rowcount
+    if claimed != 1:
+        db.rollback()
         raise HTTPException(409, f"voorstel heeft status {proposal.status.value}; alleen pending_approval kan worden goedgekeurd")
 
-    proposal.status = ProposalStatus.approved
-    proposal.decided_at = utcnow()
-    record(db, "proposal_approved", "user", f"voorstel {proposal.id} ({proposal.symbol} {proposal.action} {proposal.quantity}) goedgekeurd door gebruiker",
+    record(db, "proposal_approved", "user",
+           f"voorstel {proposal.id} ({proposal.symbol} {proposal.action} {proposal.quantity}) goedgekeurd door gebruiker",
            entity_type="proposal", entity_id=str(proposal.id))
+    db.commit()
+    db.refresh(proposal)
+
     try:
         order = execute_proposal(db, proposal)
     except TradingModeError as exc:
-        db.rollback()
+        proposal.status = ProposalStatus.failed
+        record(db, "order_failed", "broker",
+               f"uitvoering voorstel {proposal.id} geblokkeerd door trading-mode beveiliging: {exc}",
+               entity_type="proposal", entity_id=str(proposal.id))
+        db.commit()
         raise HTTPException(403, f"uitvoering geblokkeerd door trading-mode beveiliging: {exc}")
-    db.commit()
     return {"proposal": _serialize(proposal), "order_status": order.status, "fill_price": order.fill_price, "detail": order.detail}
 
 

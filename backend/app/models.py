@@ -74,6 +74,16 @@ class NewsItem(Base):
     summary: Mapped[str] = mapped_column(Text, default="")
 
 
+class FxRate(Base):
+    """Dagkoersen van valutaparen (bv. EURUSD = USD per 1 EUR), via de pipeline."""
+    __tablename__ = "fx_rates"
+    __table_args__ = (UniqueConstraint("pair", "rate_date"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pair: Mapped[str] = mapped_column(String(8), index=True)
+    rate_date: Mapped[date] = mapped_column(Date)
+    rate: Mapped[float] = mapped_column(Float)
+
+
 class Position(Base):
     __tablename__ = "positions"
     symbol: Mapped[str] = mapped_column(ForeignKey("instruments.symbol"), primary_key=True)

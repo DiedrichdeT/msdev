@@ -21,6 +21,12 @@ bewuste, aparte configuratiewijziging buiten de sessie om wordt geactiveerd.
 Eén enkele boolean is daarvoor te fragiel (typo, verkeerd .env-bestand,
 copy-paste).
 
+Als vierde slot (defense-in-depth, n.a.v. de verificatie-review) controleert
+`broker/ibkr.py` ná het verbinden ook het accounttype: in paper-modus worden
+orders geweigerd als een van de accounts bij de Gateway geen paper-account is
+(IBKR paper-accounts beginnen met 'D'). Een live Gateway op een onverwachte
+poort komt daar niet doorheen.
+
 ## Gevolgen
 - Paper is de default zonder enige configuratie.
 - De poortcheck vangt ook het geval waarin iemand per ongeluk een live Gateway

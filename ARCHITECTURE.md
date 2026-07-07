@@ -72,7 +72,9 @@ Vite + React + TypeScript, drie schermen: Portefeuille, Voorstellen
 ## Veiligheidsprincipes
 
 1. Het LLM adviseert alleen; de risk-engine en de gebruiker beslissen.
-2. Niets wordt uitgevoerd zonder expliciete goedkeuring per voorstel.
+2. Niets wordt uitgevoerd zonder expliciete goedkeuring per voorstel; de
+   risk-engine toetst bovendien opnieuw op het moment van uitvoeren, omdat de
+   portefeuille sinds het genereren veranderd kan zijn.
 3. Live trading vereist drie bewuste, gelijktijdige configuratiewijzigingen
    buiten de applicatie om (ADR-004); default is en blijft paper.
 4. Elk voorstel, elke beslissing en elke orderpoging staat in de audit-trail.

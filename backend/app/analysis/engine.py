@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.audit.log import record
 from app.config import get_settings
 from app.models import Fundamental, NewsItem, PriceBar, Position, Proposal, ProposalStatus
-from app.portfolio import build_portfolio_state, latest_price
+from app.portfolio import MissingFxRateError, build_portfolio_state, to_eur
 from app.risk.engine import RiskLimits, evaluate_proposal
 from app.watchlist import WatchlistItem, load_watchlist
 
@@ -151,7 +151,7 @@ def generate_proposal(db: Session, symbol: str) -> Proposal:
     )
     response = client.messages.parse(
         model=settings.anthropic_model,
-        max_tokens=4096,
+        max_tokens=16000,
         thinking={"type": "adaptive"},
         system=system,
         messages=[{
@@ -162,6 +162,8 @@ def generate_proposal(db: Session, symbol: str) -> Proposal:
     )
     output: ProposalOutput = response.parsed_output
     action = output.action.strip().lower()
+    if action not in ("buy", "sell", "hold"):
+        raise ValueError(f"ongeldige actie van het model: {output.action!r}")
     quantity = max(0, int(output.quantity)) if action != "hold" else 0
     confidence = min(1.0, max(0.0, float(output.confidence)))
 
@@ -187,11 +189,16 @@ def generate_proposal(db: Session, symbol: str) -> Proposal:
     )
 
     # Deterministische toets — bindend, het LLM kan dit niet overschrijven.
+    # Prijs naar EUR: cash en limieten zijn in EUR (zie ADR-006).
+    try:
+        price_eur = to_eur(db, proposal.reference_price, item.currency)
+    except MissingFxRateError:
+        price_eur = None  # risk-engine blokkeert dan op price_known
     result = evaluate_proposal(
         action=action,
         symbol=symbol,
         quantity=quantity,
-        price=proposal.reference_price,
+        price=price_eur,
         sector=item.sector,
         state=build_portfolio_state(db),
         limits=RiskLimits(

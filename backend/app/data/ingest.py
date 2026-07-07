@@ -11,13 +11,29 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.audit.log import record
-from app.models import Fundamental, NewsItem, PriceBar
+from app.models import Fundamental, FxRate, NewsItem, PriceBar
 from app.watchlist import WatchlistItem, load_watchlist
 
 logger = logging.getLogger(__name__)
 
 PRICE_HISTORY_PERIOD = "1y"
 MAX_NEWS_PER_SYMBOL = 10
+FX_PAIRS = {"EURUSD": "EURUSD=X"}  # nodig om USD-posities in EUR te waarderen
+
+
+def ingest_fx(db: Session) -> int:
+    added = 0
+    for pair, ticker in FX_PAIRS.items():
+        existing = set(db.execute(select(FxRate.rate_date).where(FxRate.pair == pair)).scalars())
+        history = yf.Ticker(ticker).history(period=PRICE_HISTORY_PERIOD)
+        for ts, row in history.iterrows():
+            rate_date = ts.date()
+            if rate_date in existing or row.isna().any():
+                continue
+            db.add(FxRate(pair=pair, rate_date=rate_date, rate=float(row["Close"])))
+            added += 1
+    db.flush()
+    return added
 
 
 def ingest_prices(db: Session, item: WatchlistItem) -> int:
@@ -107,7 +123,12 @@ def ingest_news(db: Session, item: WatchlistItem) -> int:
 def run_pipeline(db: Session, symbols: list[str] | None = None) -> dict:
     """Haal alles op voor de (deel)watchlist; fouten per symbool stoppen de rest niet."""
     items = [i for i in load_watchlist() if symbols is None or i.symbol in symbols]
-    stats = {"symbols": len(items), "price_bars": 0, "fundamentals": 0, "news_items": 0, "errors": []}
+    stats = {"symbols": len(items), "price_bars": 0, "fundamentals": 0, "news_items": 0, "fx_rates": 0, "errors": []}
+    try:
+        stats["fx_rates"] = ingest_fx(db)
+    except Exception as exc:
+        logger.warning("FX-ingestie mislukt: %s", exc)
+        stats["errors"].append(f"FX: {exc}")
     for item in items:
         try:
             stats["price_bars"] += ingest_prices(db, item)

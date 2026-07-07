@@ -44,7 +44,7 @@ cd backend && .venv/bin/python -m pytest tests/
 ## Documentatie
 
 - `ARCHITECTURE.md` — opbouw en dataflow
-- `adr/` — kernbeslissingen (ADR-001 t/m ADR-005)
+- `adr/` — kernbeslissingen (ADR-001 t/m ADR-006)
 - `lessons/` — sessienotities: één les per bestand
 - `docs/NEXT_STEPS_LIVE.md` — checklist richting live handelen
 - `infra/azure/` — Azure Container Apps + Key Vault + Postgres Flexible Server
