@@ -1,0 +1,35 @@
+# Watchlist: large-cap NL/EU + VS. Sector is hier de bron van waarheid voor de
+# risk-engine (spreidingscheck), onafhankelijk van externe databronnen.
+# Toevoegen = regel toevoegen; bij de volgende pipeline-run wordt data opgehaald.
+instruments:
+  # Nederland / Euronext Amsterdam
+  - {symbol: ASML.AS,  name: ASML Holding,        sector: Technology,        region: EU, currency: EUR}
+  - {symbol: ADYEN.AS, name: Adyen,               sector: Technology,        region: EU, currency: EUR}
+  - {symbol: INGA.AS,  name: ING Groep,           sector: Financials,        region: EU, currency: EUR}
+  - {symbol: UNA.AS,   name: Unilever,            sector: Consumer Staples,  region: EU, currency: EUR}
+  - {symbol: HEIA.AS,  name: Heineken,            sector: Consumer Staples,  region: EU, currency: EUR}
+  - {symbol: AD.AS,    name: Ahold Delhaize,      sector: Consumer Staples,  region: EU, currency: EUR}
+  - {symbol: PHIA.AS,  name: Philips,             sector: Healthcare,        region: EU, currency: EUR}
+  - {symbol: WKL.AS,   name: Wolters Kluwer,      sector: Industrials,       region: EU, currency: EUR}
+  - {symbol: SHELL.AS, name: Shell,               sector: Energy,            region: EU, currency: EUR}
+  # Europa breed
+  - {symbol: SAP.DE,   name: SAP,                 sector: Technology,        region: EU, currency: EUR}
+  - {symbol: SIE.DE,   name: Siemens,             sector: Industrials,       region: EU, currency: EUR}
+  - {symbol: ALV.DE,   name: Allianz,             sector: Financials,        region: EU, currency: EUR}
+  - {symbol: AIR.PA,   name: Airbus,              sector: Industrials,       region: EU, currency: EUR}
+  - {symbol: MC.PA,    name: LVMH,                sector: Consumer Discretionary, region: EU, currency: EUR}
+  - {symbol: OR.PA,    name: L'Oreal,             sector: Consumer Staples,  region: EU, currency: EUR}
+  - {symbol: TTE.PA,   name: TotalEnergies,       sector: Energy,            region: EU, currency: EUR}
+  # Verenigde Staten
+  - {symbol: AAPL,     name: Apple,               sector: Technology,        region: US, currency: USD}
+  - {symbol: MSFT,     name: Microsoft,           sector: Technology,        region: US, currency: USD}
+  - {symbol: NVDA,     name: NVIDIA,              sector: Technology,        region: US, currency: USD}
+  - {symbol: GOOGL,    name: Alphabet,            sector: Communication,     region: US, currency: USD}
+  - {symbol: AMZN,     name: Amazon,              sector: Consumer Discretionary, region: US, currency: USD}
+  - {symbol: META,     name: Meta Platforms,      sector: Communication,     region: US, currency: USD}
+  - {symbol: BRK-B,    name: Berkshire Hathaway,  sector: Financials,        region: US, currency: USD}
+  - {symbol: JPM,      name: JPMorgan Chase,      sector: Financials,        region: US, currency: USD}
+  - {symbol: V,        name: Visa,                sector: Financials,        region: US, currency: USD}
+  - {symbol: JNJ,      name: Johnson & Johnson,   sector: Healthcare,        region: US, currency: USD}
+  - {symbol: UNH,      name: UnitedHealth,        sector: Healthcare,        region: US, currency: USD}
+  - {symbol: XOM,      name: Exxon Mobil,         sector: Energy,            region: US, currency: USD}
